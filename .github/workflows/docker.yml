@@ -274,6 +274,8 @@ jobs:
             short_desc: "TelcoSec TelcoChisel Device Tools — Mobile device & baseband flashing & diagnostics"
           - image: 5ghoul
             short_desc: "TelcoSec TelcoChisel 5Ghoul — BladeRF-first 5G NR research image"
+          - image: browser-terminal
+            short_desc: "TelcoSec TelcoChisel Browser Terminal — base toolchain with a ttyd web terminal (port 7681)"
 
     steps:
       - name: Checkout repository
