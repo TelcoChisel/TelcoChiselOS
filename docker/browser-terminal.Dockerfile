@@ -13,11 +13,17 @@
 # mode drops to a plain shell, like the base image.
 #
 #   docker run --rm -p 7681:7681 -e TELCOSEC_SESSION_MODE=ttyd telcochisel-browser-terminal
+#
+# Lab evidence: the academy also passes TELCOSEC_RANGE_BASE and
+# TELCOSEC_RANGE_FILES; the session entry point downloads those files into
+# ~/range/<mission>/ (docker/scripts/telcosec-range.sh).
 # =============================================================================
 ARG BASE_IMAGE=telcochisel-base
 FROM ${BASE_IMAGE}
 
-ARG VERSION=2026.4.0
+ARG VERSION=2026.4.1
+ARG DUCKDB_VERSION=1.5.6
+ARG DUCKDB_SHA256=6e89deac1ebbc36eed0291caf8b567b030c7b86ac35998f71854e22b3c5d5e2f
 
 LABEL org.opencontainers.image.title="TelcoSec TelcoChisel Browser Terminal" \
       org.opencontainers.image.description="TelcoSec TelcoChisel base toolchain with a ttyd web terminal on port 7681, for TelcoSec Academy lab instances" \
@@ -29,13 +35,36 @@ LABEL org.opencontainers.image.title="TelcoSec TelcoChisel Browser Terminal" \
       org.opencontainers.image.licenses="GPL-3.0"
 
 USER root
+# Evidence-analysis tools for the lab missions (CSV, JSON Lines, YAML, text).
+# The instance has no open egress, so learners cannot install anything later:
+# what the missions need must be in the image.
 RUN apt-get update \
- && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ttyd curl ca-certificates \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      ttyd curl ca-certificates unzip \
+      jq miller csvkit sqlite3 python3-pandas python3-yaml ripgrep less tmux file \
  && rm -rf /var/lib/apt/lists/* \
- && ttyd --version
+ && ttyd --version && jq --version && mlr --version && csvlook --version && sqlite3 --version \
+ && python3 -c "import pandas, yaml"
+
+# DuckDB CLI: SQL over CSV and JSON Lines (pinned release, checksum-verified).
+RUN curl -fsSL -o /tmp/duckdb.zip "https://github.com/duckdb/duckdb/releases/download/v${DUCKDB_VERSION}/duckdb_cli-linux-amd64.zip" \
+ && echo "${DUCKDB_SHA256}  /tmp/duckdb.zip" | sha256sum -c - \
+ && unzip -q /tmp/duckdb.zip -d /usr/local/bin \
+ && chmod 0755 /usr/local/bin/duckdb \
+ && rm -f /tmp/duckdb.zip \
+ && duckdb -c "select 1" >/dev/null
+
+# trzsz: file upload/download through the web terminal (ttyd -t enableTrzsz=true).
+RUN pip3 install --no-cache-dir --break-system-packages trzsz \
+ && command -v trz && command -v tsz
 
 COPY docker/scripts/browser-terminal-session.sh /usr/local/bin/telcochisel-session
-RUN chmod 0755 /usr/local/bin/telcochisel-session
+COPY docker/scripts/telcosec-range.sh /usr/local/bin/telcosec-range
+COPY docker/scripts/browser-terminal-motd.sh /etc/profile.d/telcochisel-range.sh
+COPY --chown=telcosec:telcosec docker/scripts/report-template.md /home/telcosec/notes/report-template.md
+RUN chmod 0755 /usr/local/bin/telcochisel-session /usr/local/bin/telcosec-range \
+ && chmod 0644 /etc/profile.d/telcochisel-range.sh \
+ && install -d -o telcosec -g telcosec /home/telcosec/range /home/telcosec/notes
 
 USER telcosec
 WORKDIR /home/telcosec
