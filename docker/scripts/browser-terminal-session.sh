@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Entry point of telcochisel-browser-terminal.
 #   TELCOSEC_SESSION_MODE=ttyd (default): serve a login shell on $TTYD_PORT (7681).
+#   TELCOSEC_SESSION_MODE=desktop: the same terminal plus a VNC desktop with
+#     Wireshark, both on $TTYD_PORT behind Caddy (/vnc is the desktop).
 #   anything else: run a plain shell, like telcochisel-base.
 set -euo pipefail
 
@@ -14,6 +16,10 @@ if [ -n "${TELCOSEC_RANGE_FILES:-}" ]; then
     printf 'TELCOSEC_RANGE_FILES=%q\n' "${TELCOSEC_RANGE_FILES}"
   } > "${HOME}/.config/telcosec/range.env"
   ( telcosec-range pull --quiet > "${HOME}/.cache/telcosec/range-pull.log" 2>&1 || true ) &
+fi
+
+if [ "${TELCOSEC_SESSION_MODE:-ttyd}" = "desktop" ]; then
+  exec /usr/local/bin/telcochisel-desktop
 fi
 
 if [ "${TELCOSEC_SESSION_MODE:-ttyd}" != "ttyd" ]; then

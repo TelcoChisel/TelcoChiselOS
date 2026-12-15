@@ -1,0 +1,6 @@
+# Started by openbox-session on the TelcoChisel browser desktop (DISPLAY=:1).
+# A terminal and Wireshark open on first start; both can be reopened from the
+# right-click desktop menu.
+xsetroot -solid '#0b1220' &
+xterm -geometry 100x30+24+24 -fa 'DejaVu Sans Mono' -fs 11 -bg '#0b1220' -fg '#d7e3f4' &
+wireshark &

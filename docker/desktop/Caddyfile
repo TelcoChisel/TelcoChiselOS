@@ -1,0 +1,18 @@
+# TelcoChisel browser desktop (TELCOSEC_SESSION_MODE=desktop): the one HTTP
+# port a DigitalOcean MicroVM exposes, split by path.
+#   /vnc  -> websockify -> Xvnc (the desktop, noVNC client on the range site)
+#   else  -> ttyd (the terminal; its WebSocket is /ws, as in ttyd mode)
+# No TLS and no auth here: the MicroVM edge only lets the team bearer in.
+{
+	admin off
+	auto_https off
+}
+
+:{$TTYD_PORT:7681} {
+	handle /vnc* {
+		reverse_proxy 127.0.0.1:{$WEBSOCKIFY_PORT:6080}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:{$TTYD_INNER_PORT:7682}
+	}
+}
