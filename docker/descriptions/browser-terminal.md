@@ -10,6 +10,18 @@ docker run --rm -p 7681:7681 -e TELCOSEC_SESSION_MODE=ttyd telcochisel/telcochis
 ttyd runs **without a password**: only expose it behind an authenticated proxy.
 Set `TELCOSEC_SESSION_MODE` to anything other than `ttyd` for a plain shell.
 
+## Desktop mode
+
+`TELCOSEC_SESSION_MODE=desktop` adds a VNC desktop on the same port: Caddy sends `/vnc` to
+websockify (in front of Xvnc on localhost, no VNC password) and everything else to ttyd, so the
+terminal's WebSocket stays at `/ws`. The desktop is openbox with an xterm and the Wireshark GUI
+open. Connect with any noVNC client to `ws://HOST:7681/vnc`. Only expose it behind an
+authenticated proxy, like the terminal. Idle with Wireshark open it uses about 400 MB.
+
+```bash
+docker run --rm -p 7681:7681 -e TELCOSEC_SESSION_MODE=desktop telcochisel/telcochisel-browser-terminal
+```
+
 ## Range workstation
 
 - Evidence analysis: `jq`, `mlr` (Miller), `duckdb`, csvkit (`csvlook`, `csvjoin`, ...), `sqlite3`, `python3` with pandas and PyYAML, `rg`, plus `tshark` from the base image.
