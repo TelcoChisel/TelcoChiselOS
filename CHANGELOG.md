@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- browser-terminal 2026.4.3: WireGuard client (`wireguard-tools`, pinned `wireguard-go` userspace fallback) so the GSM range site can join a box to the range's lab network, and `gsm-watch`, the Act 4 "Live watch" console for the range's observer API and GSMTAP capture (`dumpcap` gets capture capabilities).
 - Dedicated 5Ghoul overlay at `packages/5ghoul-5g-nr-attacks` (pinned upstream commit, BladeRF/LimeSDR/USRP radio apply). Image: `telcochisel-5ghoul` (default radio BladeRF).
 
 ### Changed

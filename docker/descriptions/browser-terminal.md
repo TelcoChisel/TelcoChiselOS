@@ -28,3 +28,13 @@ docker run --rm -p 7681:7681 -e TELCOSEC_SESSION_MODE=desktop telcochisel/telcoc
 - `telcosec-range pull|list` downloads a lab's evidence into `~/range/<mission>/`. The file list comes from `TELCOSEC_RANGE_BASE` (https URL prefix) and `TELCOSEC_RANGE_FILES` (`MISSION/NAME=KEY` entries separated by `;`); the entry point fetches them at start.
 - `~/notes/report-template.md` for mission write-ups.
 - `tsz FILE` downloads a file to the browser and `trz` uploads one (trzsz over ttyd).
+
+## Lab network (from 2026.4.3)
+
+The GSM Security Range site can join a box to the range's lab network: it writes
+the learner's WireGuard profile and runs `wg-quick up telcolab` (kernel WireGuard,
+or the bundled `wireguard-go` when the MicroVM kernel has none). `gsm-watch` is
+then the learner's Frontier Watch console: the range's cells, HLR, VLR, SMSC and
+core logs, their own virtual handset, and `gsm-watch capture` to record the air
+interface (GSMTAP, udp/4729) for Wireshark. Nothing on the range transmits on
+radio; every identity on it is fictional. Training only: telcosec.net.

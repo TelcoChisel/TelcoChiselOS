@@ -23,11 +23,24 @@
 # Lab evidence: the academy also passes TELCOSEC_RANGE_BASE and
 # TELCOSEC_RANGE_FILES; the session entry point downloads those files into
 # ~/range/<mission>/ (docker/scripts/telcosec-range.sh).
+#
+# Lab network: the GSM range site may join the box to the range's WireGuard
+# (wg-quick up telcolab, from 2026.4.3). `gsm-watch` then reaches the range's
+# observer at 10.8.0.1 and records its air interface (GSMTAP, udp/4729).
 # =============================================================================
 ARG BASE_IMAGE=telcochisel-base
+
+# wireguard-go: userspace WireGuard, used by wg-quick when the MicroVM kernel
+# has no wireguard module. Pinned tag, built from source.
+FROM golang:1.24-bookworm AS wireguard-go
+ARG WIREGUARD_GO_REF=f333402bd9cbe0f3eeb02507bd14e23d7d639280
+RUN git clone --filter=blob:none https://github.com/WireGuard/wireguard-go /src \
+ && cd /src && git checkout "${WIREGUARD_GO_REF}" \
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/wireguard-go .
+
 FROM ${BASE_IMAGE}
 
-ARG VERSION=2026.4.2
+ARG VERSION=2026.4.3
 ARG DUCKDB_VERSION=1.5.6
 ARG DUCKDB_SHA256=6e89deac1ebbc36eed0291caf8b567b030c7b86ac35998f71854e22b3c5d5e2f
 
@@ -71,6 +84,18 @@ RUN apt-get update \
  && Xvnc -version 2>&1 | head -1 && caddy version && websockify --help >/dev/null \
  && command -v wireshark openbox-session xterm xdpyinfo
 
+# Lab network (GSM range Act 4): the range site joins the box to the range's
+# WireGuard (interface telcolab, wg-quick, run as root over the MicroVM exec
+# API). gsm-watch is the learner's console for the range's observer API; dumpcap
+# gets capture capabilities so `gsm-watch capture` works without root.
+COPY --from=wireguard-go /out/wireguard-go /usr/local/bin/wireguard-go
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      wireguard-tools iproute2 procps libcap2-bin tshark \
+ && rm -rf /var/lib/apt/lists/* \
+ && setcap cap_net_raw,cap_net_admin+eip "$(command -v dumpcap)" \
+ && command -v wg wg-quick && wireguard-go --version
+
 # trzsz: file upload/download through the web terminal (ttyd -t enableTrzsz=true).
 RUN pip3 install --no-cache-dir --break-system-packages trzsz \
  && command -v trz && command -v tsz
@@ -78,11 +103,12 @@ RUN pip3 install --no-cache-dir --break-system-packages trzsz \
 COPY docker/scripts/browser-terminal-session.sh /usr/local/bin/telcochisel-session
 COPY docker/scripts/telcosec-range.sh /usr/local/bin/telcosec-range
 COPY docker/scripts/browser-desktop.sh /usr/local/bin/telcochisel-desktop
+COPY docker/scripts/gsm-watch.sh /usr/local/bin/gsm-watch
 COPY docker/desktop/Caddyfile /etc/telcochisel/Caddyfile
 COPY --chown=telcosec:telcosec docker/desktop/openbox-autostart /home/telcosec/.config/openbox/autostart
 COPY docker/scripts/browser-terminal-motd.sh /etc/profile.d/telcochisel-range.sh
 COPY --chown=telcosec:telcosec docker/scripts/report-template.md /home/telcosec/notes/report-template.md
-RUN chmod 0755 /usr/local/bin/telcochisel-session /usr/local/bin/telcosec-range /usr/local/bin/telcochisel-desktop \
+RUN chmod 0755 /usr/local/bin/telcochisel-session /usr/local/bin/telcosec-range /usr/local/bin/telcochisel-desktop /usr/local/bin/gsm-watch \
  && chmod 0644 /etc/telcochisel/Caddyfile \
  && caddy validate --adapter caddyfile --config /etc/telcochisel/Caddyfile \
  && chmod 0644 /etc/profile.d/telcochisel-range.sh \
