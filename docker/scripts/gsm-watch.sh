@@ -25,6 +25,7 @@ gsm-watch: Frontier Watch console (GSM Security Range, SYNAPTICA PT, test PLMN 0
   gsm-watch log msc|bsc|hlr [TEXT] core logs, optionally only lines with TEXT
 
   gsm-watch me                     your handset: number, state, cell
+  gsm-watch codes                  your Act 4 watch codes earned so far (each flag ends with one)
   gsm-watch phone on|off
   gsm-watch phone call NUMBER      gsm-watch phone hangup
   gsm-watch phone sms NUMBER TEXT...
@@ -74,6 +75,7 @@ case "${cmd}" in
     if [[ $# -ge 2 ]]; then call GET "/api/log/${unit}?grep=$(enc "${*:2}")"; else call GET "/api/log/${unit}"; fi
     ;;
   me) pretty "$(call GET /api/me)" ;;
+  codes) r="$(call GET /api/me)"; jq -r '(.watch_codes // {}) | if length == 0 then "no watch codes yet: do a mission step first" else to_entries[] | "\(.key)  \(.value)" end' <<<"$r" ;;
   phone)
     sub="${1:-}"; shift || true
     case "${sub}" in
